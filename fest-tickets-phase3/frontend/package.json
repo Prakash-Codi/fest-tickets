@@ -1,0 +1,2 @@
+{"name":"fest-tickets-web","type":"module","scripts":{"dev":"vite","build":"vite build"},
+"dependencies":{"html5-qrcode":"^2.3.8","react":"^19","react-dom":"^19"},"devDependencies":{"vite":"^7"}}
