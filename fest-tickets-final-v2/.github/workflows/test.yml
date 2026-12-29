@@ -1,0 +1,31 @@
+name: test
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: fest_test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - working-directory: backend
+        run: |
+          printf 'DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fest_test\nJWT_SECRET=ci-only-secret-not-used-anywhere-else-123\nNODE_ENV=test\nADMIN_EMAIL=admin@test.dev\nADMIN_PASSWORD=ci-only-password\n' > .env.test
+          cp .env.test .env
+          npm install
+          npx prisma db push
+          npm run seed
+          npm test
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install && npm run build
+        working-directory: frontend
