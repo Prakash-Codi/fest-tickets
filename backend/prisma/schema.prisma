@@ -1,0 +1,89 @@
+generator client { provider = "prisma-client-js" }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role { ATTENDEE ADMIN }
+enum ReservationStatus { HELD CONFIRMED EXPIRED CANCELLED }
+enum BookingStatus { CONFIRMED CANCELLED }
+enum PaymentStatus { CREATED PENDING PAID FAILED REFUNDED }
+
+model User {
+  id                 String        @id @default(uuid())
+  name               String
+  email              String        @unique
+  passwordHash       String
+  role               Role          @default(ATTENDEE)
+  mustChangePassword Boolean       @default(false)
+  createdAt          DateTime      @default(now())
+  reservations       Reservation[]
+  bookings           Booking[]
+  checkIns           CheckIn[]
+}
+
+model Event {
+  id           Int           @id @default(1)
+  name         String
+  capacity     Int
+  pricePaise   Int
+  holdMinutes  Int
+  reservations Reservation[]
+}
+
+model Reservation {
+  id        String            @id @default(uuid())
+  userId    String
+  eventId   Int
+  status    ReservationStatus @default(HELD)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+  user      User              @relation(fields: [userId], references: [id])
+  event     Event             @relation(fields: [eventId], references: [id])
+  booking   Booking?
+  payments  Payment[]
+  @@index([eventId, status, expiresAt])
+  @@index([userId])
+}
+
+model Booking {
+  id            String        @id @default(uuid())
+  userId        String
+  reservationId String        @unique
+  status        BookingStatus @default(CONFIRMED)
+  createdAt     DateTime      @default(now())
+  user          User          @relation(fields: [userId], references: [id])
+  reservation   Reservation   @relation(fields: [reservationId], references: [id])
+  ticket        Ticket?
+  @@index([userId])
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  reservationId     String
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  amountPaise       Int
+  status            PaymentStatus @default(CREATED)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  reservation       Reservation   @relation(fields: [reservationId], references: [id])
+}
+
+model Ticket {
+  id        String   @id @default(uuid())
+  bookingId String   @unique
+  qrToken   String   @unique
+  createdAt DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  checkIn   CheckIn?
+}
+
+model CheckIn {
+  id          String   @id @default(uuid())
+  ticketId    String   @unique
+  organizerId String
+  createdAt   DateTime @default(now())
+  ticket      Ticket   @relation(fields: [ticketId], references: [id])
+  organizer   User     @relation(fields: [organizerId], references: [id])
+}
